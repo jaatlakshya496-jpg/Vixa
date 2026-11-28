@@ -216,7 +216,7 @@ export default function Home() {
         if (!res.ok) throw new Error(payload.error || 'Could not upload product.');
       }
 
-      setUploadMsg(`"${uploadForm.name.trim()}" published with photo!`);
+      setUploadMsg(`"${uploadForm.name.trim()}" published to your storefront!`);
       setUploadForm({
         name: '',
         price: 499,
@@ -834,9 +834,11 @@ export default function Home() {
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex flex-wrap items-center gap-2">
                           {[
-                            'Suggest a weekend offer strategy',
-                            'Write a short email store promo',
-                            'How to reduce low-stock risk?',
+                            'Namaste! Kaise ho aap?',
+                            'Website me kahan kya button hai?',
+                            'Product photo/video upload kaise karein?',
+                            'Super Admin button kahan hai?',
+                            'Sales badhane ke tips batao',
                           ].map((preset) => (
                             <button
                               key={preset}

@@ -1296,6 +1296,29 @@ async function startServer() {
     }
   });
 
+  // Structured JSON 404 & payload error handling for /api/* routes
+  app.use('/api', (_req: Request, res: Response) => {
+    res.status(404).json({ error: 'API endpoint not found.' });
+  });
+
+  app.use((err: unknown, req: Request, res: Response, next: express.NextFunction) => {
+    const typedErr = err as { type?: string; status?: number; message?: string };
+    if (typedErr?.type === 'entity.too.large' || typedErr?.status === 413) {
+      res.status(413).json({ error: 'Uploaded file or payload exceeds the maximum allowed size.' });
+      return;
+    }
+    if (typedErr instanceof SyntaxError || typedErr?.type === 'entity.parse.failed') {
+      res.status(400).json({ error: 'Malformed JSON request body.' });
+      return;
+    }
+    if (req.path.startsWith('/api')) {
+      console.error('Unhandled API error:', err);
+      res.status(500).json({ error: 'Internal server error.' });
+      return;
+    }
+    next(err);
+  });
+
   // Vite dev middleware or static dist serving
   if (process.env.NODE_ENV !== 'production') {
     const { createServer: createViteServer } = await import('vite');

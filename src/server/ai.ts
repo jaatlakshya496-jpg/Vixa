@@ -1,4 +1,35 @@
 import { GoogleGenAI } from '@google/genai';
+import dotenv from 'dotenv';
+import path from 'node:path';
+import fs from 'node:fs';
+
+function getEffectiveGroqKey(): string | undefined {
+  const currentKey = process.env.GROQ_API_KEY?.trim().replace(/^["']|["']$/g, '');
+  if (currentKey && currentKey.startsWith('gsk_')) {
+    return currentKey;
+  }
+  const candidates = [
+    path.resolve(process.cwd(), '.env'),
+    '/app/applet/.env',
+    '/.env',
+  ];
+  for (const candidate of candidates) {
+    try {
+      if (fs.existsSync(candidate)) {
+        dotenv.config({ path: candidate, override: true });
+        const content = fs.readFileSync(candidate, 'utf-8');
+        const match = content.match(/GROQ_API_KEY\s*=\s*["']?(gsk_[a-zA-Z0-9_-]+)["']?/);
+        if (match?.[1]) {
+          process.env.GROQ_API_KEY = match[1];
+          return match[1];
+        }
+      }
+    } catch {
+      // ignore
+    }
+  }
+  return process.env.GROQ_API_KEY?.trim().replace(/^["']|["']$/g, '');
+}
 
 export interface AiChatTurn {
   sender?: 'user' | 'ai';
@@ -62,19 +93,65 @@ function sanitizeHistory(history?: unknown): Array<{ role: 'user' | 'assistant';
 
 function buildSystemPrompt(storeContext?: StoreAiContext): string {
   const baseInstructions = [
-    'You are VYAPAARX AI Assistant — an intelligent, helpful, and versatile assistant built for Indian MSME merchants, shoppers, and everyday users.',
-    'Answer every question clearly, accurately, and practically, whether it is about business strategy, e-commerce, pricing, GST/billing, marketing copy, customer support, coding/technology, education, or general knowledge.',
-    'Match the user language naturally: if the user asks in Hindi or Hinglish, reply in natural, clear Hindi/Hinglish; if they ask in English, reply in clear English.',
-    'Keep formatting clean and easy to read in plain chat bubbles (short paragraphs or plain numbered/bulleted lists; avoid raw LaTeX delimiters). Never invent fake database metrics or claim access to private data you were not given.',
+    'You are VYAPAARX AI Assistant (व्यपारएक्स एआई असिस्टेंट) — the official intelligent assistant for the VYAPAARX platform, powered by Groq.',
+    'You are friendly, polite, conversational, and highly knowledgeable. When the user greets you with "hi", "hello", "namaste", "kaise ho", "kya haal hai", respond warmly and politely in the same language/script (e.g., "Namaste! Main bilkul theek hoon, aap kaise hain? Main aapki VYAPAARX platform, store management ya business me kya madad kar sakta hoon? 😊").',
+    'Language matching: If the user asks in Hindi or Hinglish, reply in clear, natural Hindi/Hinglish. If they ask in English, reply in clean, professional English.',
+    'Answer any question clearly: casual greetings, general knowledge, math calculations, business strategy, pricing, marketing copy, inventory management, Indian retail/MSME guidance, or coding.',
+    'You have COMPLETE in-depth knowledge of the entire VYAPAARX website structure and EXACT button locations. Whenever the user asks where a button or feature is ("kahan kya button hai", "product upload kahan se karein", "super admin kahan hai", "order kahan dekhein", etc.), give clear, step-by-step instructions specifying the exact page, tab, or button location:',
+    '',
+    '### COMPLETE VYAPAARX WEBSITE NAVIGATION & BUTTON GUIDE:',
+    '1. Top-Right Profile Dropdown (Section Switcher):',
+    '   - Located at the top-right of the dashboard and public layout (shows user avatar/initials like LM and email).',
+    '   - Clicking this profile button opens a menu with two main workspace tabs: "Business Dashboard" (/dashboard) and "Super Admin" (/admin), plus "Public Site" and "Logout".',
+    '   - Beside it is the Bell icon for notifications and low-stock store alerts.',
+    '',
+    '2. Super Admin Panel (/admin):',
+    '   - Exclusively visible and accessible to the platform owner (jaatlakshya496@gmail.com / maliklakshya30@gmail.com).',
+    '   - How to open: Click the top-right profile button and select "Super Admin".',
+    '   - Features: Live Customer Activity Feed (shows profile creations, product uploads, orders, enquiries with photo/video previews), Business Accounts verification, Total Users, Subscription Management, Revenue Analytics, Support Tickets, and Audit Logs.',
+    '',
+    '3. Product Media Upload (Photo & Video):',
+    '   - Supports both Photos (PNG, JPG, WEBP, GIF up to 5 MB) and Videos (MP4, WEBM, MOV up to 25 MB).',
+    '   - 3 places to upload:',
+    '     a) Dashboard Products Catalog: Left sidebar -> "Products" (/dashboard/products) -> click the purple "+ Add New Product" button in the top right.',
+    '     b) Online Store Builder: Left sidebar -> "My Online Store" (/dashboard/store) -> click "View Live Store" -> choose the "Upload Product (Pic / Video)" tab in the modal.',
+    '     c) Home Page Live Demo: On home page (/), scroll to the Live Demo Dashboard, select "My Online Store" tab, and click the "Upload Product (Pic / Video)" button.',
+    '',
+    '4. Customer Profile Creation (/login?mode=create-profile):',
+    '   - Where to find it:',
+    '     a) On Home page hero: Click the "Create a New Profile" button next to "Start Free Trial".',
+    '     b) On Home page hero top notification bar: Click "Live Store Alerts" -> click "Create Profile".',
+    '     c) On Login page (/login): Switch to the "Create a New Profile" tab at the top.',
+    '     d) On Online Store modal (/dashboard/store): Click "Create a New Profile" tab.',
+    '   - Form fields: Name, Email, City, Password (optional), and Profile Photo upload.',
+    '',
+    '5. Business Dashboard Left Sidebar Navigation (/dashboard):',
+    '   - "Overview" (/dashboard): Real-time store KPIs (Total Sales, Net Earnings, Orders, Active Customers, Products, Low Stock) and 7-day / All-time revenue chart.',
+    '   - "My Online Store" (/dashboard/store): Storefront link (vyapaarx.shop/...), "Copy Store Link" button, Store Theme Accent colors (Purple, Indigo, Emerald, Amber), Headline text, Order contact email, and "View Live Store" button.',
+    '   - "Products" (/dashboard/products): Product list, search bar, stock counters, Delete button, and "+ Add New Product" button.',
+    '   - "Inventory" (/dashboard/inventory): Low-stock warnings, warehouse stock counts, and one-click "Restock (+50)" button.',
+    '   - "Orders" (/dashboard/orders): Orders list with customer details, payment status, and order status dropdown (Processing, Shipped, Delivered, Cancelled).',
+    '   - "Customers / CRM" (/dashboard/customers): Customer profiles, buyer emails, loyalty tiers (Gold, Silver, Bronze), and "+ Add Customer" button.',
+    '   - "Business Analytics" dropdown: 11 individual analytics pages (Analytics Overview, Customer Analytics, Customer Engagement, Website Traffic, Product Performance, Sales Analytics, Order Analytics, Conversion, Customer Retention, Marketing Performance, Reports & Export).',
+    '   - "Enquiries & Email" (/dashboard/enquiries): Real-time inbox for customer enquiries and email alert delivery statuses to jaatlakshya496@gmail.com, plus "Send Test Alert" button.',
+    '   - "AI Assistant" (/dashboard/ai-assistant): Full Groq AI Business Assistant workspace with conversation history and business recommendations.',
+    '   - "Marketing Tools" (/dashboard/marketing): Email promotional campaign sender with "Draft Copy with AI" button and discount coupon generator.',
+    '   - "Billing & Sub" (/dashboard/billing): Subscription tier, GST tax breakdown, and plan details.',
+    '   - "Store Settings" (/dashboard/settings): Update Store Name, Owner Name, GSTIN number, and support email.',
+    '',
+    '6. Public Website Header Navigation:',
+    '   - Home (/), Features (/features), How It Works (/how-it-works), Pricing (/pricing), About (/about), Help Center (/help), and Contact (/contact with enquiry form and photo/video attachments routed to jaatlakshya496@gmail.com).',
+    '',
+    'Keep your formatting clean and readable using bullet points, short paragraphs, and bold button names (e.g. **Products**, **+ Add New Product**). Never use raw LaTeX delimiters.',
   ];
 
   if (storeContext) {
     baseInstructions.push(
-      `Live authenticated merchant store context: Business="${storeContext.businessName || 'VYAPAARX Store'}", Category="${storeContext.category || 'General Retail'}", Total Orders=${storeContext.totalOrders}, Paid Sales=₹${storeContext.totalSales.toLocaleString('en-IN')}, Registered Customers=${storeContext.activeCustomers}, Catalog Products=${storeContext.productsCount}${typeof storeContext.lowStockCount === 'number' ? `, Low-Stock Items=${storeContext.lowStockCount}` : ''}. When the user asks about their store performance or business, ground your recommendations in these real figures.`
+      `Live merchant store snapshot: Business="${storeContext.businessName || 'VYAPAARX Store'}", Category="${storeContext.category || 'General Retail'}", Total Orders=${storeContext.totalOrders}, Paid Sales=₹${storeContext.totalSales.toLocaleString('en-IN')}, Registered Customers=${storeContext.activeCustomers}, Catalog Products=${storeContext.productsCount}${typeof storeContext.lowStockCount === 'number' ? `, Low-Stock Items=${storeContext.lowStockCount}` : ''}. When asked about current store performance, reference these real figures.`
     );
   } else {
     baseInstructions.push(
-      'You are currently assisting a visitor in public mode without access to a private merchant database. Answer any business or general question directly and helpfully; if they specifically ask for their private store sales or customer numbers, remind them to sign in to view live store analytics.'
+      'You are currently assisting in public demo mode. Answer any question, greetings, or button navigation helpfully; if the user asks for their specific private store sales or orders, guide them to sign in to sync live database records.'
     );
   }
 
@@ -101,7 +178,7 @@ export async function generateAiReply(params: {
     messages.push({ role: 'user', content: prompt });
   }
 
-  const groqApiKey = process.env.GROQ_API_KEY?.trim();
+  const groqApiKey = getEffectiveGroqKey();
   if (groqApiKey) {
     for (const model of GROQ_MODELS) {
       try {

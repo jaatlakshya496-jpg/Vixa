@@ -4,10 +4,12 @@ import { useStore } from '../../context/StoreContext';
 import { useAuth } from '../../context/AuthContext';
 
 const QUICK_PROMPTS = [
-  'Meri sales badhane ke liye 5 practical tips batao',
-  'Write an engaging festive product description for ethnic wear',
-  'How should I price products with 18% GST and free shipping?',
-  'Explain how to handle COD order returns cleanly',
+  'Namaste! Kaise ho aap?',
+  'Puri website me kahan kya button hai?',
+  'Product photo ya video kahan se upload karein?',
+  'Super Admin button kahan hai aur usme kya hota hai?',
+  'Meri store ki sales badhane ke 5 tips batao',
+  'Marketing email campaign kaise run karein?',
 ];
 
 export default function AiAssistant() {

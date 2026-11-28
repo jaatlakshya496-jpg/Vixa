@@ -51,11 +51,11 @@ export default function PublicLayout() {
           </nav>
 
           {/* Right CTAs */}
-          <div className="hidden lg:flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3">
             {user ? (
               <WorkspaceProfileMenu compact />
             ) : (
-              <>
+              <div className="hidden lg:flex items-center gap-3">
                 <Link to="/login" className="text-sm font-medium text-slate-300 hover:text-white px-3 py-2 transition-colors">
                   Login
                 </Link>
@@ -65,17 +65,17 @@ export default function PublicLayout() {
                 <Link to="/register" className="bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white px-5 py-2.5 rounded-xl font-semibold text-sm shadow-lg shadow-purple-600/30 transition-all flex items-center gap-2">
                   Get Started Free <ArrowRight className="w-4 h-4" />
                 </Link>
-              </>
+              </div>
             )}
-          </div>
 
-          {/* Mobile hamburger */}
-          <button 
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="md:hidden p-2 rounded-lg bg-slate-900 border border-slate-800 text-slate-300"
-          >
-            {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
-          </button>
+            {/* Mobile hamburger */}
+            <button 
+              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              className="md:hidden p-2 rounded-lg bg-slate-900 border border-slate-800 text-slate-300"
+            >
+              {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+            </button>
+          </div>
         </div>
 
         {/* Mobile Nav Drawer */}

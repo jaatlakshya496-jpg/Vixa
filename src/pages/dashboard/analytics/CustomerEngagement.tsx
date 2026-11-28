@@ -5,7 +5,7 @@ import { Sparkles } from 'lucide-react';
 export default function CustomerEngagement() {
   const { events, customers } = useStore();
 
-  const totalVisitors = Math.max(120, events.filter(e => e.eventType === 'page_view').length * 15);
+  const totalVisitors = events.filter(e => e.eventType === 'page_view').length;
   const addCartEvents = events.filter(e => e.eventType === 'add_to_cart').length;
   const purchases = events.filter(e => e.eventType === 'purchase_completed').length;
 
