@@ -1,0 +1,6 @@
+{
+  "name": "VYAPAARX - AI-Powered Business Management SaaS Platform",
+  "description": "Smart Business. Simple Growth. Complete SaaS platform for Indian small businesses with public site, business dashboard, and super admin panel.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
