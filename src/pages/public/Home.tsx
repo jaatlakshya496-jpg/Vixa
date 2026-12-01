@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
 import { useAuth } from '../../context/AuthContext';
+import { useSiteContent } from '../../context/SiteContentContext';
 import { isOwnerEmail } from '../../lib/owner';
 import ImageUploadField from '../../components/ImageUploadField';
 import MediaPreview from '../../components/MediaPreview';
@@ -20,8 +21,11 @@ const VALID_TABS: DemoTab[] = ['overview', 'store', 'orders', 'ai'];
 export default function Home() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { user, signInWithGoogle, authFetch } = useAuth();
+  const { content } = useSiteContent();
   const { activeStore, products, orders, customers, updateOrderStatus, addProduct, refreshAll } = useStore();
   const isOwner = isOwnerEmail(user?.email);
+
+  const homeContent = content.home;
 
   const rawTab = searchParams.get('demo') as DemoTab | null;
   const activeTab: DemoTab = rawTab && VALID_TABS.includes(rawTab) ? rawTab : 'overview';
@@ -336,24 +340,35 @@ export default function Home() {
           </div>
 
           <h1 className="text-4xl sm:text-6xl lg:text-7xl font-black tracking-tight text-white max-w-5xl mx-auto leading-[1.1] mb-6">
-            Smart Business. <br />
-            <span className="bg-gradient-to-r from-purple-400 via-indigo-300 to-purple-400 bg-clip-text text-transparent">
-              Simple Growth.
-            </span>
+            {homeContent.titleTop || 'Smart Business.'}
+            {(homeContent.titleHighlight || homeContent.titleTop) && (
+              <>
+                <br />
+                <span className="bg-gradient-to-r from-purple-400 via-indigo-300 to-purple-400 bg-clip-text text-transparent">
+                  {homeContent.titleHighlight || homeContent.titleTop}
+                </span>
+              </>
+            )}
           </h1>
 
           <p className="text-base sm:text-xl text-slate-300 max-w-3xl mx-auto font-normal mb-10 leading-relaxed">
-            Launch your online store in 60 seconds, manage inventory, process UPI/card orders, analyze customer CRM, and leverage AI business assistants—all in one place.
+            {homeContent.subtitle || 'Launch your online store in 60 seconds, manage inventory, process UPI/card orders, analyze customer CRM, and leverage AI business assistants—all in one place.'}
           </p>
 
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-16">
-            <Link to="/register" className="w-full sm:w-auto bg-gradient-to-r from-purple-600 via-indigo-600 to-purple-600 hover:from-purple-500 hover:to-indigo-500 text-white px-8 py-4 rounded-2xl font-bold text-base shadow-xl shadow-purple-600/30 transition-all flex items-center justify-center gap-3 group">
-              Start Free Trial <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
+            <Link to={homeContent.primaryCtaHref || '/register'} className="w-full sm:w-auto bg-gradient-to-r from-purple-600 via-indigo-600 to-purple-600 hover:from-purple-500 hover:to-indigo-500 text-white px-8 py-4 rounded-2xl font-bold text-base shadow-xl shadow-purple-600/30 transition-all flex items-center justify-center gap-3 group">
+              {homeContent.primaryCtaLabel || 'Start Free Trial'} <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
             </Link>
-            <Link to="/login?mode=create-profile" className="w-full sm:w-auto bg-slate-900/80 hover:bg-slate-800 text-purple-200 border border-purple-500/40 px-8 py-4 rounded-2xl font-bold text-base transition-all flex items-center justify-center gap-3">
-              <UserPlus className="w-5 h-5 text-purple-400" /> Create a New Profile
+            <Link to={homeContent.secondaryCtaHref || '/login?mode=create-profile'} className="w-full sm:w-auto bg-slate-900/80 hover:bg-slate-800 text-purple-200 border border-purple-500/40 px-8 py-4 rounded-2xl font-bold text-base transition-all flex items-center justify-center gap-3">
+              <UserPlus className="w-5 h-5 text-purple-400" /> {homeContent.secondaryCtaLabel || 'Create a New Profile'}
             </Link>
           </div>
+
+          {homeContent.heroImage && (
+            <div className="max-w-4xl mx-auto rounded-3xl overflow-hidden border border-purple-400/25 shadow-2xl shadow-purple-950/50 bg-slate-950">
+              <MediaPreview src={homeContent.heroImage} alt={homeContent.titleTop || 'VYAPAARX hero'} className="w-full h-auto max-h-[420px] object-cover" />
+            </div>
+          )}
 
           {/* Interactive Live Demo Dashboard Preview Window */}
           <div

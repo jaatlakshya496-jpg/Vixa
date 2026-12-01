@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Search, ChevronDown, ChevronUp, HelpCircle, MessageSquare } from 'lucide-react';
+import PageHeader from '../../components/PageHeader';
 
 export default function HelpCenter() {
   const [searchQuery, setSearchQuery] = useState('');
@@ -33,11 +34,9 @@ export default function HelpCenter() {
 
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-16 space-y-12">
-      <div className="text-center space-y-4">
-        <span className="text-xs font-bold text-purple-400 uppercase tracking-widest bg-purple-950/60 px-3.5 py-1.5 rounded-full border border-purple-500/30">Help & Support</span>
-        <h1 className="text-4xl sm:text-5xl font-black text-white">How Can We Help You Today?</h1>
-        <p className="text-slate-400 text-base max-w-xl mx-auto">Search our knowledge base for instant answers on store setup, payments, and AI tools.</p>
-        
+      <PageHeader page="help" />
+
+      <div className="text-center max-w-3xl mx-auto space-y-4">
         <div className="relative max-w-xl mx-auto pt-4">
           <Search className="absolute left-4 top-1/2 translate-y-1/2 w-5 h-5 text-slate-400" />
           <input 

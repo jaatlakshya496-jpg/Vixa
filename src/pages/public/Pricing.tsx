@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Check, Sparkles, ArrowRight } from 'lucide-react';
+import PageHeader from '../../components/PageHeader';
 
 export default function Pricing() {
   const [annual, setAnnual] = useState(true);
@@ -59,12 +60,7 @@ export default function Pricing() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 space-y-20">
       {/* Header */}
-      <div className="text-center max-w-3xl mx-auto space-y-4">
-        <span className="text-xs font-bold text-purple-400 uppercase tracking-widest bg-purple-950/60 px-3.5 py-1.5 rounded-full border border-purple-500/30">Flexible Plans</span>
-        <h1 className="text-4xl sm:text-6xl font-black text-white tracking-tight">Transparent Pricing for Every Business</h1>
-        <p className="text-slate-400 text-lg leading-relaxed">
-          Choose the right plan to grow your business. Save up to 25% with annual billing.
-        </p>
+      <PageHeader page="pricing" />
 
         {/* Toggle */}
         <div className="pt-6 flex items-center justify-center gap-4">
@@ -79,7 +75,6 @@ export default function Pricing() {
             Annual <span className="text-[10px] bg-purple-500/20 text-purple-300 px-2 py-0.5 rounded-full border border-purple-500/30">Save 25%</span>
           </span>
         </div>
-      </div>
 
       {/* Pricing Cards */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">

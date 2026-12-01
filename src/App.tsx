@@ -7,6 +7,7 @@ import React from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { SupabaseProvider } from './context/SupabaseContext';
 import { AuthProvider } from './context/AuthContext';
+import { SiteContentProvider } from './context/SiteContentContext';
 import { StoreProvider } from './context/StoreContext';
 import ErrorBoundary from './components/ErrorBoundary';
 
@@ -65,14 +66,16 @@ import SupportTickets from './pages/admin/SupportTickets';
 import AdminReports from './pages/admin/AdminReports';
 import PlatformSettings from './pages/admin/PlatformSettings';
 import AuditLogs from './pages/admin/AuditLogs';
+import SiteContentManager from './pages/admin/SiteContentManager';
 
 export default function App() {
   return (
     <ErrorBoundary>
       <SupabaseProvider>
         <AuthProvider>
-          <StoreProvider>
-            <BrowserRouter>
+          <SiteContentProvider>
+            <StoreProvider>
+              <BrowserRouter>
               <Routes>
                 {/* Public Website Routes */}
                 <Route element={<PublicLayout />}>
@@ -129,11 +132,13 @@ export default function App() {
                   <Route path="/admin/support" element={<SupportTickets />} />
                   <Route path="/admin/reports" element={<AdminReports />} />
                   <Route path="/admin/settings" element={<PlatformSettings />} />
+                  <Route path="/admin/content" element={<SiteContentManager />} />
                   <Route path="/admin/audit-logs" element={<AuditLogs />} />
                 </Route>
               </Routes>
-            </BrowserRouter>
-          </StoreProvider>
+                  </BrowserRouter>
+            </StoreProvider>
+          </SiteContentProvider>
         </AuthProvider>
       </SupabaseProvider>
     </ErrorBoundary>

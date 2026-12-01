@@ -3,20 +3,27 @@ import { Outlet, Link, useNavigate, useLocation } from 'react-router-dom';
 import {
   ShieldCheck, Users, Building2, CreditCard, TrendingUp,
   UserCog, CheckCircle2, Headphones, BarChart4, Sliders,
-  FileText, LogOut, Bell, Menu, X, Store, ArrowLeft, Lock, ShieldAlert
+  FileText, LogOut, Bell, Menu, X, Store, ArrowLeft, Lock, ShieldAlert,
+  Palette, Mail, Eye, EyeOff, AlertCircle
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { isOwnerEmail } from '../lib/owner';
 import WorkspaceProfileMenu from '../components/WorkspaceProfileMenu';
 
 export default function AdminLayout() {
-  const { user, loading: authLoading, authError, signInWithGoogle, logout } = useAuth();
+  const { user, loading: authLoading, authError, signInWithGoogle, signInWithEmail, logout } = useAuth();
   const [sidebarOpen, setSidebarOpen] = React.useState(false);
+  const [email, setEmail] = React.useState('');
+  const [password, setPassword] = React.useState('');
+  const [showPassword, setShowPassword] = React.useState(false);
+  const [signingIn, setSigningIn] = React.useState(false);
+  const [loginError, setLoginError] = React.useState<string | null>(null);
   const location = useLocation();
   const navigate = useNavigate();
 
   const adminNavItems = [
     { label: 'Admin Overview', path: '/admin', icon: ShieldCheck },
+    { label: 'Website Content', path: '/admin/content', icon: Palette },
     { label: 'Total Users', path: '/admin/users', icon: Users },
     { label: 'Business Accounts', path: '/admin/businesses', icon: Building2 },
     { label: 'Subscription Mgmt', path: '/admin/subscriptions', icon: CreditCard },
@@ -39,6 +46,38 @@ export default function AdminLayout() {
   const handleLogout = async () => {
     await logout();
     navigate('/login');
+  };
+
+  const handleOwnerLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (signingIn) return;
+    setLoginError(null);
+
+    if (!email.trim().includes('@') || !password) {
+      setLoginError('Enter the owner email and its correct password.');
+      return;
+    }
+    if (!isOwnerEmail(email)) {
+      setLoginError('This email is not the verified platform owner.');
+      return;
+    }
+
+    setSigningIn(true);
+    const result = await signInWithEmail(email, password);
+    setSigningIn(false);
+
+    if (!result.ok) {
+      setLoginError(result.error || 'The owner email or password is incorrect.');
+      return;
+    }
+
+    if (!isOwnerEmail(user?.email || email)) {
+      await logout();
+      setLoginError('Only the platform owner can open this control center.');
+      return;
+    }
+
+    navigate('/admin', { replace: true });
   };
 
   if (authLoading) {

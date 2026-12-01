@@ -1,375 +1,431 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
+  AlertCircle,
   ArrowRight,
+  CheckCircle2,
+  Eye,
+  EyeOff,
   Lock,
   Mail,
-  AlertCircle,
-  UserPlus,
-  CheckCircle2,
-  MapPin,
+  ShieldCheck,
+  Sparkles,
   User,
+  UserPlus,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
-import { useSupabase } from '../../context/SupabaseContext';
+import { useSiteContent } from '../../context/SiteContentContext';
+import { isOwnerEmail } from '../../lib/owner';
 import { OWNER_EMAIL, syncEnquiryToSupabase } from '../../lib/supabaseEnquiries';
-import ImageUploadField from '../../components/ImageUploadField';
+import BrandLogo from '../../components/BrandLogo';
+
+type Mode = 'signin' | 'signup';
 
 export default function Login() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const initialMode = searchParams.get('mode') === 'create-profile' ? 'profile' : 'signin';
-  const [mode, setMode] = useState<'signin' | 'profile'>(initialMode);
-
-  const { user, signInWithGoogle, authError } = useAuth();
-  const { isConfigured: supabaseConfigured, signInWithEmail, signUpWithEmail } = useSupabase();
-  const navigate = useNavigate();
-
+  const initialMode: Mode = searchParams.get('mode') === 'create-profile' ? 'signup' : 'signin';
+  const [mode, setMode] = useState<Mode>(initialMode);
+  const [showPassword, setShowPassword] = useState(false);
+  const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [signingIn, setSigningIn] = useState(false);
-  const [loginStatus, setLoginStatus] = useState<{ type: 'error' | 'success'; text: string } | null>(null);
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [resetting, setResetting] = useState(false);
+  const [status, setStatus] = useState<{ type: 'error' | 'success'; text: string } | null>(null);
 
-  const [profileForm, setProfileForm] = useState({
-    name: '',
-    email: '',
-    city: '',
-    password: '',
-    avatarUrl: '',
-  });
-  const [creatingProfile, setCreatingProfile] = useState(false);
-  const [createdProfileMsg, setCreatedProfileMsg] = useState<string | null>(null);
-  const [profileError, setProfileError] = useState<string | null>(null);
+  const { user, loading, signInWithGoogle, signInWithEmail, signUpWithEmail, sendPasswordReset } =
+    useAuth();
+  const { content } = useSiteContent();
+  const navigate = useNavigate();
+  const pageContent = content.pages.login;
+
+  const redirectTarget = useMemo(
+    () => (isOwnerEmail(user?.email) ? '/admin' : '/dashboard'),
+    [user?.email]
+  );
 
   useEffect(() => {
-    const requestedMode = searchParams.get('mode') === 'create-profile' ? 'profile' : 'signin';
-    setMode(requestedMode);
+    if (!loading && user) {
+      navigate(redirectTarget, { replace: true });
+    }
+  }, [loading, user, navigate, redirectTarget]);
+
+  useEffect(() => {
+    const requested: Mode = searchParams.get('mode') === 'create-profile' ? 'signup' : 'signin';
+    setMode(requested);
   }, [searchParams]);
 
-  useEffect(() => {
-    if (user) {
-      navigate('/dashboard');
-    }
-  }, [user, navigate]);
-
-  const switchMode = (nextMode: 'signin' | 'profile') => {
-    setMode(nextMode);
-    setSearchParams(nextMode === 'profile' ? { mode: 'create-profile' } : {});
-    setLoginStatus(null);
-    setProfileError(null);
+  const switchMode = (next: Mode) => {
+    setMode(next);
+    setStatus(null);
+    setSearchParams(next === 'signup' ? { mode: 'create-profile' } : {});
   };
 
-  const handleGoogleLogin = async () => {
-    setSigningIn(true);
-    setLoginStatus(null);
-    const ok = await signInWithGoogle();
-    setSigningIn(false);
-    if (ok) navigate('/dashboard');
-  };
-
-  const handleEmailSignIn = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setLoginStatus(null);
-
-    if (!email.trim() || !password) {
-      setLoginStatus({
-        type: 'error',
-        text: 'Enter your email and password, or click Continue with Google above.',
-      });
-      return;
-    }
-
-    if (supabaseConfigured) {
-      setSigningIn(true);
-      const { error } = await signInWithEmail(email, password);
-      setSigningIn(false);
-      if (error) {
-        setLoginStatus({ type: 'error', text: error });
-        return;
-      }
-      setLoginStatus({ type: 'success', text: 'Signed in! Opening store experience...' });
-      setTimeout(() => navigate('/?demo=store'), 800);
-      return;
-    }
-
-    await handleGoogleLogin();
-  };
-
-  const handleCreateCustomerProfile = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (creatingProfile) return;
-    setProfileError(null);
-    setCreatedProfileMsg(null);
-
-    if (!profileForm.name.trim() || !profileForm.email.trim().includes('@')) {
-      setProfileError('Please enter your full name and a valid email address.');
-      return;
-    }
-
-    setCreatingProfile(true);
+  const notifyOwnerOfSignup = async (fullName: string, accountEmail: string) => {
+    const enquiryId = `enq-signup-${Date.now()}`;
     try {
-      let supaSignupNote = '';
-      if (supabaseConfigured && profileForm.password.length >= 6) {
-        const { error: supaErr } = await signUpWithEmail(
-          profileForm.email.trim(),
-          profileForm.password,
-          { full_name: profileForm.name.trim(), city: profileForm.city.trim() || 'India' }
-        );
-        if (supaErr) {
-          supaSignupNote = ` (${supaErr})`;
-        }
-      }
-
-      const supaSync = await syncEnquiryToSupabase({
-        id: `enq-prof-${Date.now()}`,
-        eventType: 'customer_profile_created',
-        senderName: profileForm.name.trim(),
-        senderEmail: profileForm.email.trim(),
-        subject: `New Customer Profile: ${profileForm.name.trim()}`,
-        message: `${profileForm.name.trim()} (${profileForm.email.trim()}) from ${
-          profileForm.city.trim() || 'India'
-        } created a new customer profile.`,
+      const supa = await syncEnquiryToSupabase({
+        id: enquiryId,
+        eventType: 'account_signup',
+        senderName: fullName,
+        senderEmail: accountEmail,
+        subject: `New Account Created: ${fullName}`,
+        message: `${fullName} (${accountEmail}) created a verified email/password account on ${content.brand.name}.`,
         recipientEmail: OWNER_EMAIL,
-        metadata: { city: profileForm.city.trim() || 'India', imageUrl: profileForm.avatarUrl || undefined },
       });
-
-      const res = await fetch('/api/customer-portal/profile', {
+      await fetch('/api/enquiries', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          name: profileForm.name.trim(),
-          email: profileForm.email.trim(),
-          city: profileForm.city.trim() || 'India',
-          avatarUrl: profileForm.avatarUrl || undefined,
-          clientSupabaseSynced: supaSync.synced,
+          id: enquiryId,
+          eventType: 'account_signup',
+          senderName: fullName,
+          senderEmail: accountEmail,
+          subject: `New Account Created: ${fullName}`,
+          message: `${fullName} (${accountEmail}) created a verified email/password account on ${content.brand.name}.`,
+          clientSupabaseSynced: supa.synced,
         }),
       });
-
-      const payload = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        throw new Error(payload.error || 'Could not create customer profile.');
-      }
-
-      setCreatedProfileMsg(
-        `Welcome ${profileForm.name.trim()}! Your customer profile is now active${supaSignupNote}.`
-      );
-      setProfileForm({ name: '', email: '', city: '', password: '', avatarUrl: '' });
-    } catch (err) {
-      setProfileError(err instanceof Error ? err.message : 'Unable to create customer profile.');
-    } finally {
-      setCreatingProfile(false);
+    } catch {
+      // Account creation must not fail because the optional owner alert failed.
     }
   };
 
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (submitting) return;
+    setStatus(null);
+
+    const cleanEmail = email.trim().toLowerCase();
+    if (!cleanEmail.includes('@')) {
+      setStatus({ type: 'error', text: 'Please enter a valid email address.' });
+      return;
+    }
+    if (!password) {
+      setStatus({ type: 'error', text: 'Please enter your password.' });
+      return;
+    }
+
+    if (mode === 'signup') {
+      if (!name.trim()) {
+        setStatus({ type: 'error', text: 'Please enter your full name.' });
+        return;
+      }
+      if (password.length < 6) {
+        setStatus({ type: 'error', text: 'Password must be at least 6 characters.' });
+        return;
+      }
+      if (password !== confirmPassword) {
+        setStatus({ type: 'error', text: 'The two passwords do not match.' });
+        return;
+      }
+
+      setSubmitting(true);
+      const result = await signUpWithEmail(cleanEmail, password, name.trim());
+      setSubmitting(false);
+      if (!result.ok) {
+        setStatus({ type: 'error', text: result.error || 'Could not create your account.' });
+        return;
+      }
+
+      await notifyOwnerOfSignup(name.trim(), cleanEmail);
+      setStatus({ type: 'success', text: 'Account created successfully. Opening your workspace...' });
+      navigate(redirectTarget, { replace: true });
+      return;
+    }
+
+    setSubmitting(true);
+    const result = await signInWithEmail(cleanEmail, password);
+    setSubmitting(false);
+    if (!result.ok) {
+      setStatus({ type: 'error', text: result.error || 'Email or password is incorrect.' });
+      return;
+    }
+
+    setStatus({ type: 'success', text: 'Signed in successfully. Opening your workspace...' });
+    navigate(isOwnerEmail(cleanEmail) ? '/admin' : '/dashboard', { replace: true });
+  };
+
+  const handleGoogleLogin = async () => {
+    if (submitting) return;
+    setSubmitting(true);
+    setStatus(null);
+    const ok = await signInWithGoogle();
+    setSubmitting(false);
+    if (ok) navigate('/dashboard', { replace: true });
+    else setStatus({ type: 'error', text: 'Google sign-in could not be completed.' });
+  };
+
+  const handleForgotPassword = async () => {
+    if (resetting) return;
+    if (!email.trim().includes('@')) {
+      setStatus({
+        type: 'error',
+        text: 'Enter the email address linked to your account, then click Forgot password.',
+      });
+      return;
+    }
+    setResetting(true);
+    const result = await sendPasswordReset(email);
+    setResetting(false);
+    setStatus(
+      result.ok
+        ? {
+            type: 'success',
+            text: 'Password reset link sent. Check your email inbox (and spam folder).',
+          }
+        : { type: 'error', text: result.error || 'Could not send the reset email.' }
+    );
+  };
+
   return (
-    <div className="min-h-[82vh] flex items-center justify-center px-4 py-12">
-      <div className="max-w-md w-full p-8 sm:p-10 rounded-3xl bg-gradient-to-br from-slate-900/90 to-[#03060b] border border-slate-800 shadow-2xl space-y-6">
-        <div className="text-center space-y-2">
-          <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-purple-600 to-indigo-600 p-0.5 mx-auto flex items-center justify-center shadow-lg shadow-purple-600/30">
-            <div className="w-full h-full bg-[#050B14] rounded-[14px] flex items-center justify-center">
-              <span className="text-xl font-black text-purple-400">V</span>
-            </div>
+    <div className="relative py-12 sm:py-16 px-4">
+      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[720px] max-w-full h-72 bg-purple-600/20 blur-[120px] rounded-full pointer-events-none" />
+
+      <div className="relative max-w-5xl mx-auto rounded-[2rem] overflow-hidden border border-purple-500/25 bg-slate-950/70 shadow-2xl shadow-purple-950/50 grid grid-cols-1 lg:grid-cols-[1.05fr_1fr]">
+        <div className="relative hidden lg:flex flex-col justify-between p-10 bg-gradient-to-br from-purple-950/80 via-indigo-950/60 to-[#05030f] border-r border-purple-500/20 overflow-hidden">
+          <div className="absolute -bottom-24 -right-20 w-80 h-80 rounded-full bg-purple-600/20 blur-[90px]" />
+          <div className="relative space-y-6">
+            <BrandLogo size="lg" />
+            <span className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.2em] text-purple-200 bg-purple-500/10 border border-purple-400/30 px-3 py-1.5 rounded-full">
+              <ShieldCheck className="w-3.5 h-3.5" /> Secure verified access
+            </span>
+            <h2 className="text-3xl font-black text-white leading-tight">
+              One account.
+              <br />
+              Your store, orders,
+              <br />
+              customers and growth.
+            </h2>
+            <p className="text-sm text-slate-300 leading-relaxed max-w-sm">
+              Every sign-in checks the exact email and password registered to the account. No
+              shared passwords, no demo login shortcuts.
+            </p>
           </div>
-          <h2 className="text-2xl font-black text-white">
-            {mode === 'profile' ? 'Create a New Profile' : 'Welcome to VYAPAARX'}
-          </h2>
-          <p className="text-xs text-slate-400">
-            {mode === 'profile'
-              ? 'Register your customer profile to upload products & browse storefronts'
-              : 'Sign in with your account or create a new customer profile'}
-          </p>
+
+          <div className="relative space-y-3 pt-10">
+            {[
+              'Email + password verification on every login',
+              'Google sign-in remains available as an option',
+              'Owner admin panel is invisible to normal visitors',
+            ].map((item) => (
+              <div key={item} className="flex items-start gap-2.5 text-xs text-slate-300">
+                <CheckCircle2 className="w-4 h-4 text-emerald-400 flex-shrink-0 mt-0.5" />
+                <span>{item}</span>
+              </div>
+            ))}
+          </div>
+
+          {pageContent.image && (
+            <img
+              src={pageContent.image}
+              alt={pageContent.title}
+              className="relative mt-8 rounded-2xl border border-purple-400/20 object-cover max-h-44 w-full"
+            />
+          )}
         </div>
 
-        {/* Interactive Mode Switcher */}
-        <div className="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-slate-950 border border-slate-800">
-          <button
-            type="button"
-            onClick={() => switchMode('signin')}
-            className={`py-2 rounded-xl text-xs font-bold transition-all ${
-              mode === 'signin'
-                ? 'bg-purple-600 text-white shadow'
-                : 'text-slate-400 hover:text-white'
-            }`}
-          >
-            Sign In
-          </button>
-          <button
-            type="button"
-            onClick={() => switchMode('profile')}
-            className={`py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all ${
-              mode === 'profile'
-                ? 'bg-purple-600 text-white shadow'
-                : 'text-slate-400 hover:text-white'
-            }`}
-          >
-            <UserPlus className="w-3.5 h-3.5" /> Create a New Profile
-          </button>
-        </div>
-
-        {(authError || loginStatus?.type === 'error' || profileError) && (
-          <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-300 text-xs flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 flex-shrink-0" />
-            <span>{profileError || loginStatus?.text || authError}</span>
+        <div className="p-7 sm:p-10">
+          <div className="lg:hidden mb-6">
+            <BrandLogo />
           </div>
-        )}
 
-        {loginStatus?.type === 'success' && (
-          <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 flex-shrink-0" />
-            <span>{loginStatus.text}</span>
+          <div className="space-y-2 mb-6">
+            <span className="text-[10px] font-bold text-purple-300 uppercase tracking-[0.18em] flex items-center gap-1.5">
+              <Sparkles className="w-3 h-3" /> {pageContent.badge}
+            </span>
+            <h1 className="text-2xl sm:text-3xl font-black text-white">
+              {mode === 'signup' ? 'Create your account' : pageContent.title}
+            </h1>
+            <p className="text-xs text-slate-400 leading-relaxed">
+              {mode === 'signup'
+                ? 'Use your real email and a private password. The owner is notified when a new account is created.'
+                : pageContent.subtitle}
+            </p>
           </div>
-        )}
 
-        {mode === 'signin' ? (
-          <>
+          <div className="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-slate-950 border border-slate-800 mb-5">
             <button
               type="button"
-              onClick={handleGoogleLogin}
-              disabled={signingIn}
-              className="w-full bg-white hover:bg-slate-100 text-slate-900 font-bold py-3.5 rounded-xl text-sm shadow-lg transition-all flex items-center justify-center gap-2 disabled:opacity-60"
+              onClick={() => switchMode('signin')}
+              className={`py-2.5 rounded-xl text-xs font-bold transition-all ${
+                mode === 'signin'
+                  ? 'bg-gradient-to-r from-purple-600 to-indigo-600 text-white shadow'
+                  : 'text-slate-400 hover:text-white'
+              }`}
             >
-              {signingIn ? 'Signing in...' : 'Continue with Google'} <ArrowRight className="w-4 h-4" />
+              Sign In
             </button>
+            <button
+              type="button"
+              onClick={() => switchMode('signup')}
+              className={`py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all ${
+                mode === 'signup'
+                  ? 'bg-gradient-to-r from-purple-600 to-indigo-600 text-white shadow'
+                  : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              <UserPlus className="w-3.5 h-3.5" /> Create Account
+            </button>
+          </div>
 
-            <div className="flex items-center gap-3 text-[11px] text-slate-500">
-              <div className="h-px flex-1 bg-slate-800"></div>
-              <span>OR SIGN IN WITH EMAIL</span>
-              <div className="h-px flex-1 bg-slate-800"></div>
+          {status && (
+            <div
+              className={`mb-4 p-3 rounded-xl text-xs flex items-start gap-2 border ${
+                status.type === 'error'
+                  ? 'bg-red-500/10 border-red-500/30 text-red-300'
+                  : 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
+              }`}
+            >
+              {status.type === 'error' ? (
+                <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
+              ) : (
+                <CheckCircle2 className="w-4 h-4 flex-shrink-0 mt-0.5" />
+              )}
+              <span>{status.text}</span>
             </div>
+          )}
 
-            <form onSubmit={handleEmailSignIn} className="space-y-4">
-              <div className="space-y-2">
-                <label className="text-xs font-medium text-slate-300">Email Address</label>
-                <div className="relative">
-                  <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
-                  <input
-                    type="email"
-                    value={email}
-                    placeholder="you@example.com"
-                    onChange={(e) => setEmail(e.target.value)}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-10 pr-4 py-3 text-sm text-slate-200 focus:outline-none focus:border-purple-500"
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <label className="text-xs font-medium text-slate-300">Password</label>
-                <div className="relative">
-                  <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
-                  <input
-                    type="password"
-                    value={password}
-                    placeholder="Enter your password"
-                    onChange={(e) => setPassword(e.target.value)}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-10 pr-4 py-3 text-sm text-slate-200 focus:outline-none focus:border-purple-500"
-                  />
-                </div>
-              </div>
-
-              <button
-                type="submit"
-                disabled={signingIn}
-                className="w-full bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-bold py-3.5 rounded-xl text-sm shadow-lg shadow-purple-600/30 transition-all flex items-center justify-center gap-2 disabled:opacity-60"
-              >
-                Sign In <ArrowRight className="w-4 h-4" />
-              </button>
-            </form>
-          </>
-        ) : (
-          <>
-            {createdProfileMsg && (
-              <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs space-y-2">
-                <div className="flex items-center gap-2 font-bold">
-                  <CheckCircle2 className="w-4 h-4" /> {createdProfileMsg}
-                </div>
-                <Link
-                  to="/?demo=store"
-                  className="inline-flex items-center gap-1 text-purple-300 font-semibold hover:underline"
-                >
-                  Open Online Store & Upload Product Pic <ArrowRight className="w-3.5 h-3.5" />
-                </Link>
-              </div>
-            )}
-
-            <form onSubmit={handleCreateCustomerProfile} className="space-y-4">
+          <form onSubmit={handleSubmit} className="space-y-3.5">
+            {mode === 'signup' && (
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-slate-300">Full Name</label>
+                <label className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                  Full Name
+                </label>
                 <div className="relative">
                   <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
                   <input
                     type="text"
                     required
-                    value={profileForm.name}
-                    placeholder="Enter your full name"
-                    onChange={(e) => setProfileForm({ ...profileForm, name: e.target.value })}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-10 pr-4 py-2.5 text-sm text-slate-200 focus:outline-none focus:border-purple-500"
+                    autoComplete="name"
+                    value={name}
+                    placeholder="Your full name"
+                    onChange={(e) => setName(e.target.value)}
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-10 pr-4 py-3 text-sm text-slate-100 placeholder-slate-600 focus:outline-none focus:border-purple-500"
                   />
                 </div>
               </div>
+            )}
 
+            <div className="space-y-1.5">
+              <label className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                Email Address
+              </label>
+              <div className="relative">
+                <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
+                <input
+                  type="email"
+                  required
+                  autoComplete="email"
+                  value={email}
+                  placeholder="you@example.com"
+                  onChange={(e) => setEmail(e.target.value)}
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-10 pr-4 py-3 text-sm text-slate-100 placeholder-slate-600 focus:outline-none focus:border-purple-500"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                Password
+              </label>
+              <div className="relative">
+                <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  required
+                  autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
+                  value={password}
+                  placeholder="Enter your password"
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-10 pr-11 py-3 text-sm text-slate-100 placeholder-slate-600 focus:outline-none focus:border-purple-500"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-slate-500 hover:text-slate-200"
+                >
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
+            </div>
+
+            {mode === 'signup' && (
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-slate-300">Email Address</label>
+                <label className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                  Confirm Password
+                </label>
                 <div className="relative">
-                  <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
+                  <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
                   <input
-                    type="email"
+                    type={showPassword ? 'text' : 'password'}
                     required
-                    value={profileForm.email}
-                    placeholder="you@example.com"
-                    onChange={(e) => setProfileForm({ ...profileForm, email: e.target.value })}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-10 pr-4 py-2.5 text-sm text-slate-200 focus:outline-none focus:border-purple-500"
+                    autoComplete="new-password"
+                    value={confirmPassword}
+                    placeholder="Re-enter the same password"
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-10 pr-4 py-3 text-sm text-slate-100 placeholder-slate-600 focus:outline-none focus:border-purple-500"
                   />
                 </div>
               </div>
+            )}
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-slate-300">City</label>
-                  <div className="relative">
-                    <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-500" />
-                    <input
-                      type="text"
-                      value={profileForm.city}
-                      placeholder="Mumbai, Delhi..."
-                      onChange={(e) => setProfileForm({ ...profileForm, city: e.target.value })}
-                      className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-9 pr-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-purple-500"
-                    />
-                  </div>
-                </div>
-                <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-slate-300">Password (Optional)</label>
-                  <input
-                    type="password"
-                    value={profileForm.password}
-                    placeholder="Min 6 chars"
-                    onChange={(e) => setProfileForm({ ...profileForm, password: e.target.value })}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-purple-500"
-                  />
-                </div>
+            {mode === 'signin' && (
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={handleForgotPassword}
+                  disabled={resetting}
+                  className="text-[11px] font-semibold text-purple-300 hover:text-purple-200 disabled:opacity-50"
+                >
+                  {resetting ? 'Sending reset link...' : 'Forgot password?'}
+                </button>
               </div>
+            )}
 
-              <ImageUploadField
-                label="Profile Picture (Optional)"
-                value={profileForm.avatarUrl}
-                onChange={(url) => setProfileForm({ ...profileForm, avatarUrl: url })}
-                compact
-              />
+            <button
+              type="submit"
+              disabled={submitting}
+              className="w-full bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-bold py-3.5 rounded-xl text-sm shadow-lg shadow-purple-600/30 transition-all flex items-center justify-center gap-2 disabled:opacity-60"
+            >
+              {submitting
+                ? mode === 'signup'
+                  ? 'Creating secure account...'
+                  : 'Verifying email & password...'
+                : mode === 'signup'
+                  ? 'Create Secure Account'
+                  : 'Sign In'}
+              <ArrowRight className="w-4 h-4" />
+            </button>
+          </form>
 
-              <button
-                type="submit"
-                disabled={creatingProfile}
-                className="w-full bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-bold py-3.5 rounded-xl text-sm shadow-lg shadow-purple-600/30 transition-all flex items-center justify-center gap-2 disabled:opacity-60"
-              >
-                {creatingProfile ? 'Creating Profile...' : 'Activate Customer Profile'} <ArrowRight className="w-4 h-4" />
-              </button>
-            </form>
-          </>
-        )}
+          <div className="flex items-center gap-3 text-[10px] text-slate-500 my-5">
+            <div className="h-px flex-1 bg-slate-800" />
+            <span>OR CONTINUE WITH</span>
+            <div className="h-px flex-1 bg-slate-800" />
+          </div>
 
-        <div className="pt-4 border-t border-slate-800 text-center space-y-2">
-          <p className="text-xs text-slate-400">
-            Want to launch a merchant store?{' '}
-            <Link to="/register" className="text-purple-400 font-semibold hover:underline">
-              Register Free
+          <button
+            type="button"
+            onClick={handleGoogleLogin}
+            disabled={submitting}
+            className="w-full bg-white hover:bg-slate-100 text-slate-900 font-bold py-3 rounded-xl text-sm shadow-lg transition-all flex items-center justify-center gap-2 disabled:opacity-60"
+          >
+            <svg className="w-4 h-4" viewBox="0 0 24 24" aria-hidden="true">
+              <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.51h6.47a5.53 5.53 0 0 1-2.4 3.63v3h3.88c2.27-2.09 3.54-5.17 3.54-8.87Z" />
+              <path fill="#34A853" d="M12 24c3.24 0 5.96-1.07 7.95-2.91l-3.88-3c-1.08.72-2.45 1.14-4.07 1.14-3.13 0-5.78-2.11-6.73-4.96H1.27v3.09A12 12 0 0 0 12 24Z" />
+              <path fill="#FBBC05" d="M5.27 14.27a7.2 7.2 0 0 1 0-4.54V6.64H1.27a12 12 0 0 0 0 10.72l4-3.09Z" />
+              <path fill="#EA4335" d="M12 4.77c1.76 0 3.34.61 4.58 1.8l3.44-3.44A11.98 11.98 0 0 0 1.27 6.64l4 3.09C6.22 6.88 8.87 4.77 12 4.77Z" />
+            </svg>
+            Continue with Google
+          </button>
+
+          <p className="text-center text-[11px] text-slate-500 mt-5">
+            Need a merchant storefront?{' '}
+            <Link to="/register" className="text-purple-300 font-semibold hover:text-purple-200">
+              Register your business
             </Link>
           </p>
         </div>

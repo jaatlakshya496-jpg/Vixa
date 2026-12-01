@@ -1,18 +1,13 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { ShieldCheck, Target, Users, Award, Heart, ArrowRight } from 'lucide-react';
+import PageHeader from '../../components/PageHeader';
 
 export default function About() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 space-y-20">
       {/* Header */}
-      <div className="text-center max-w-3xl mx-auto space-y-4">
-        <span className="text-xs font-bold text-purple-400 uppercase tracking-widest bg-purple-950/60 px-3.5 py-1.5 rounded-full border border-purple-500/30">About VYAPAARX</span>
-        <h1 className="text-4xl sm:text-6xl font-black text-white tracking-tight">Empowering India's Digital Commerce Evolution</h1>
-        <p className="text-slate-400 text-lg leading-relaxed">
-          VYAPAARX is built with a singular mission: to provide Indian small businesses, local retailers, wholesalers, and D2C brands with world-class enterprise technology at a fraction of the cost.
-        </p>
-      </div>
+      <PageHeader page="about" />
 
       {/* Stats grid */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-6">

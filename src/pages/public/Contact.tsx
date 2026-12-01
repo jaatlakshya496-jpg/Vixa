@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Mail, MapPin, Send, CheckCircle2, User, AlertCircle } from 'lucide-react';
 import { OWNER_EMAIL, syncEnquiryToSupabase } from '../../lib/supabaseEnquiries';
 import ImageUploadField from '../../components/ImageUploadField';
+import PageHeader from '../../components/PageHeader';
 
 export default function Contact() {
   const [submitted, setSubmitted] = useState(false);
@@ -68,13 +69,7 @@ export default function Contact() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 space-y-16">
       {/* Header */}
-      <div className="text-center max-w-3xl mx-auto space-y-4">
-        <span className="text-xs font-bold text-purple-400 uppercase tracking-widest bg-purple-950/60 px-3.5 py-1.5 rounded-full border border-purple-500/30">Get in Touch</span>
-        <h1 className="text-4xl sm:text-6xl font-black text-white tracking-tight">We're Here to Help Your Business Grow</h1>
-        <p className="text-slate-400 text-lg leading-relaxed">
-          Have questions about our plans, features, or custom enterprise solutions? Every enquiry goes straight to {OWNER_EMAIL}.
-        </p>
-      </div>
+      <PageHeader page="contact" />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-10">
         {/* Contact Info */}

@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { Store, Layers, ShoppingCart, Users, Sparkles, ShieldCheck, BarChart3, Megaphone, Cpu, ArrowRight, Check } from 'lucide-react';
+import PageHeader from '../../components/PageHeader';
 
 export default function Features() {
   const featureList = [
@@ -57,13 +58,7 @@ export default function Features() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 space-y-20">
       {/* Header */}
-      <div className="text-center max-w-3xl mx-auto space-y-4">
-        <span className="text-xs font-bold text-purple-400 uppercase tracking-widest bg-purple-950/60 px-3.5 py-1.5 rounded-full border border-purple-500/30">Platform Features</span>
-        <h1 className="text-4xl sm:text-6xl font-black text-white tracking-tight">Everything You Need to Scale Your Business</h1>
-        <p className="text-slate-400 text-lg leading-relaxed">
-          Designed specifically for Indian merchants. Explore our robust suite of business tools built for speed, simplicity, and maximum profitability.
-        </p>
-      </div>
+      <PageHeader page="features" />
 
       {/* Feature Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-8">

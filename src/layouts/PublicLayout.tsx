@@ -2,41 +2,34 @@ import React from 'react';
 import { Outlet, Link, useLocation } from 'react-router-dom';
 import { ArrowRight, Menu, X, Mail, MapPin } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { isOwnerEmail } from '../lib/owner';
+import { useSiteContent } from '../context/SiteContentContext';
 import WorkspaceProfileMenu from '../components/WorkspaceProfileMenu';
+import BrandLogo from '../components/BrandLogo';
 
 export default function PublicLayout() {
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
   const { user } = useAuth();
-  const isOwner = isOwnerEmail(user?.email);
+  const { content } = useSiteContent();
   const location = useLocation();
 
   const isActive = (path: string) => location.pathname === path;
 
   return (
-    <div className="min-h-screen bg-[#050B14] text-slate-100 font-sans selection:bg-purple-500 selection:text-white flex flex-col">
+    <div className="vx-page-shell min-h-screen text-slate-100 font-sans selection:bg-purple-500 selection:text-white flex flex-col">
       {/* Top Banner */}
-      <div className="bg-gradient-to-r from-purple-900/80 via-indigo-900/80 to-purple-900/80 border-b border-purple-500/20 py-2 px-4 text-xs text-center font-medium text-purple-200">
+      <div className="bg-gradient-to-r from-purple-900/70 via-indigo-900/60 to-purple-900/70 border-b border-purple-500/20 py-2 px-4 text-xs text-center font-medium text-purple-200">
         <span className="bg-purple-500 text-white text-[10px] px-2 py-0.5 rounded-full uppercase tracking-wider mr-2 font-bold">New v3.5</span>
-        AI-Powered Business Management & Online Storefronts for Indian MSMEs. 
-        <Link to="/register" className="underline ml-2 hover:text-white">Start Free Trial &rarr;</Link>
+        {content.home.eyebrow}
+        <Link to={content.home.primaryCtaHref || '/register'} className="underline ml-2 hover:text-white">
+          {content.home.primaryCtaLabel} &rarr;
+        </Link>
       </div>
 
       {/* Navbar */}
-      <header className="sticky top-0 z-50 bg-[#050B14]/90 backdrop-blur-md border-b border-slate-800">
+      <header className="sticky top-0 z-50 bg-[#05030f]/85 backdrop-blur-xl border-b border-purple-500/15">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
-          <Link to="/" className="flex items-center gap-3 group">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-purple-600 via-indigo-600 to-violet-500 p-0.5 shadow-lg shadow-purple-500/30 group-hover:scale-105 transition-transform flex items-center justify-center">
-              <div className="w-full h-full bg-[#050B14] rounded-[10px] flex items-center justify-center">
-                <span className="text-xl font-black bg-gradient-to-r from-purple-400 to-indigo-300 bg-clip-text text-transparent">V</span>
-              </div>
-            </div>
-            <div>
-              <div className="text-xl font-extrabold tracking-tight bg-gradient-to-r from-white via-slate-100 to-purple-300 bg-clip-text text-transparent">
-                VYAPAARX
-              </div>
-              <div className="text-[10px] text-purple-400 font-medium tracking-widest uppercase">Smart Business. Simple Growth.</div>
-            </div>
+          <Link to="/" className="flex items-center gap-3 group min-w-0">
+            <BrandLogo />
           </Link>
 
           {/* Desktop Nav */}
@@ -92,11 +85,8 @@ export default function PublicLayout() {
               <Link to="/login" onClick={() => setMobileMenuOpen(false)} className="text-center py-2.5 rounded-lg border border-slate-700 text-sm font-medium">Login</Link>
               <Link to="/register" onClick={() => setMobileMenuOpen(false)} className="text-center py-2.5 rounded-lg bg-purple-600 text-white text-sm font-semibold">Register</Link>
             </div>
-            <div className="pt-2 space-y-2">
+            <div className="pt-2">
               <Link to="/dashboard" onClick={() => setMobileMenuOpen(false)} className="block text-center py-2.5 rounded-lg bg-slate-900 border border-purple-500/30 text-purple-300 text-xs font-medium">Business Dashboard</Link>
-              {isOwner && (
-                <Link to="/admin" onClick={() => setMobileMenuOpen(false)} className="block text-center py-2.5 rounded-lg bg-indigo-950/60 border border-indigo-500/40 text-indigo-300 text-xs font-medium">Super Admin</Link>
-              )}
             </div>
           </div>
         )}
@@ -112,21 +102,14 @@ export default function PublicLayout() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-10 mb-12">
             <div className="lg:col-span-2 space-y-4">
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-purple-600 to-indigo-600 p-0.5 flex items-center justify-center">
-                  <div className="w-full h-full bg-[#050B14] rounded-[10px] flex items-center justify-center">
-                    <span className="text-lg font-black text-purple-400">V</span>
-                  </div>
-                </div>
-                <span className="text-xl font-bold text-white tracking-tight">VYAPAARX</span>
-              </div>
+              <BrandLogo />
               <p className="text-sm text-slate-400 max-w-sm leading-relaxed">
-                The ultimate AI-powered business management platform designed specifically for Indian retailers, wholesalers, D2C brands, and MSMEs. Sell online, manage inventory, and grow faster.
+                {content.footer.description}
               </p>
               <div className="flex flex-wrap items-center gap-4 text-xs text-slate-400">
-                <span className="flex items-center gap-1.5"><MapPin className="w-3.5 h-3.5 text-purple-400" /> Bandra Kurla Complex, Mumbai, India</span>
-                <a href="mailto:jaatlakshya496@gmail.com" className="flex items-center gap-1.5 hover:text-purple-300 transition-colors">
-                  <Mail className="w-3.5 h-3.5 text-purple-400" /> jaatlakshya496@gmail.com
+                <span className="flex items-center gap-1.5"><MapPin className="w-3.5 h-3.5 text-purple-400" /> {content.brand.address}</span>
+                <a href={`mailto:${content.brand.supportEmail}`} className="flex items-center gap-1.5 hover:text-purple-300 transition-colors break-all">
+                  <Mail className="w-3.5 h-3.5 text-purple-400" /> {content.brand.supportEmail}
                 </a>
               </div>
             </div>
@@ -163,10 +146,10 @@ export default function PublicLayout() {
           </div>
 
           <div className="pt-8 border-t border-slate-800/80 flex flex-col md:flex-row items-center justify-between text-xs text-slate-400">
-            <p>&copy; {new Date().getFullYear()} VYAPAARX Technologies India Pvt. Ltd. All rights reserved.</p>
+            <p>&copy; {new Date().getFullYear()} {content.footer.copyright}</p>
             <div className="flex items-center gap-6 mt-4 md:mt-0">
               <span className="flex items-center gap-1.5 text-emerald-400">
-                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> All Systems Operational
+                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> {content.footer.statusText}
               </span>
               <span>Made with ❤️ for Indian MSMEs</span>
             </div>

@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { Store, Cpu, TrendingUp, ArrowRight, CheckCircle2 } from 'lucide-react';
+import PageHeader from '../../components/PageHeader';
 
 export default function HowItWorks() {
   const steps = [
@@ -27,13 +28,7 @@ export default function HowItWorks() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 space-y-20">
       {/* Header */}
-      <div className="text-center max-w-3xl mx-auto space-y-4">
-        <span className="text-xs font-bold text-purple-400 uppercase tracking-widest bg-purple-950/60 px-3.5 py-1.5 rounded-full border border-purple-500/30">Simple 3-Step Process</span>
-        <h1 className="text-4xl sm:text-6xl font-black text-white tracking-tight">How VYAPAARX Works</h1>
-        <p className="text-slate-400 text-lg leading-relaxed">
-          Launch and scale your digital store in three simple steps. No technical coding knowledge or website designers required.
-        </p>
-      </div>
+      <PageHeader page="howItWorks" />
 
       {/* Steps Grid */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-8">

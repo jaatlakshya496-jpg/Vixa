@@ -1,1 +1,247 @@
 @import "tailwindcss";
+
+/* ------------------------------------------------------------------
+   VYAPAARX / VIXA theme system
+   The admin "Colours" panel switches data-theme on <html>. Tailwind v4
+   reads its palette from these CSS variables, so every purple/indigo
+   utility on every page re-themes instantly.
+------------------------------------------------------------------ */
+:root,
+:root[data-theme="aurora"] {
+  --vx-primary: #8b5cf6;
+  --vx-accent: #4f46e5;
+  --vx-bg: #05030f;
+  --vx-bg-deep: #030209;
+  --vx-surface: #0c0719;
+  --vx-glow: rgba(139, 92, 246, 0.35);
+}
+
+:root[data-theme="royal"] {
+  --vx-primary: #3b82f6;
+  --vx-accent: #1d4ed8;
+  --vx-bg: #030817;
+  --vx-bg-deep: #02050f;
+  --vx-surface: #071128;
+  --vx-glow: rgba(59, 130, 246, 0.35);
+}
+
+:root[data-theme="ocean"] {
+  --vx-primary: #06b6d4;
+  --vx-accent: #0e7490;
+  --vx-bg: #031217;
+  --vx-bg-deep: #020a0e;
+  --vx-surface: #06202a;
+  --vx-glow: rgba(6, 182, 212, 0.35);
+}
+
+:root[data-theme="emerald"] {
+  --vx-primary: #10b981;
+  --vx-accent: #047857;
+  --vx-bg: #03140f;
+  --vx-bg-deep: #020c09;
+  --vx-surface: #06251c;
+  --vx-glow: rgba(16, 185, 129, 0.32);
+}
+
+:root[data-theme="sunset"] {
+  --vx-primary: #f97316;
+  --vx-accent: #dc2626;
+  --vx-bg: #150705;
+  --vx-bg-deep: #0c0302;
+  --vx-surface: #24100a;
+  --vx-glow: rgba(249, 115, 22, 0.32);
+}
+
+:root[data-theme="rose"] {
+  --vx-primary: #ec4899;
+  --vx-accent: #be185d;
+  --vx-bg: #150310;
+  --vx-bg-deep: #0d020a;
+  --vx-surface: #26061d;
+  --vx-glow: rgba(236, 72, 153, 0.34);
+}
+
+:root {
+  --color-purple-50: color-mix(in oklab, var(--vx-primary) 8%, white);
+  --color-purple-100: color-mix(in oklab, var(--vx-primary) 16%, white);
+  --color-purple-200: color-mix(in oklab, var(--vx-primary) 32%, white);
+  --color-purple-300: color-mix(in oklab, var(--vx-primary) 55%, white);
+  --color-purple-400: color-mix(in oklab, var(--vx-primary) 78%, white);
+  --color-purple-500: var(--vx-primary);
+  --color-purple-600: color-mix(in oklab, var(--vx-primary) 92%, black);
+  --color-purple-700: color-mix(in oklab, var(--vx-primary) 76%, black);
+  --color-purple-800: color-mix(in oklab, var(--vx-primary) 62%, black);
+  --color-purple-900: color-mix(in oklab, var(--vx-primary) 42%, black);
+  --color-purple-950: color-mix(in oklab, var(--vx-primary) 24%, black);
+
+  --color-indigo-50: color-mix(in oklab, var(--vx-accent) 8%, white);
+  --color-indigo-100: color-mix(in oklab, var(--vx-accent) 16%, white);
+  --color-indigo-200: color-mix(in oklab, var(--vx-accent) 32%, white);
+  --color-indigo-300: color-mix(in oklab, var(--vx-accent) 55%, white);
+  --color-indigo-400: color-mix(in oklab, var(--vx-accent) 78%, white);
+  --color-indigo-500: var(--vx-accent);
+  --color-indigo-600: color-mix(in oklab, var(--vx-accent) 92%, black);
+  --color-indigo-700: color-mix(in oklab, var(--vx-accent) 76%, black);
+  --color-indigo-800: color-mix(in oklab, var(--vx-accent) 62%, black);
+  --color-indigo-900: color-mix(in oklab, var(--vx-accent) 42%, black);
+  --color-indigo-950: color-mix(in oklab, var(--vx-accent) 24%, black);
+}
+
+html {
+  background-color: var(--vx-bg-deep);
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  background-color: var(--vx-bg);
+  color: #f8fafc;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: var(--vx-primary);
+  color: #fff;
+}
+
+/* Let the admin theme also recolor the old hard-coded page shells. */
+.bg-\[\#050B14\] {
+  background-color: var(--vx-bg) !important;
+}
+.bg-\[\#03060b\],
+.bg-\[\#03070d\],
+.bg-\[\#020408\] {
+  background-color: var(--vx-bg-deep) !important;
+}
+.hover\:bg-\[\#050B14\]:hover {
+  background-color: var(--vx-bg) !important;
+}
+
+/* Ambient page glow used by the public layout. */
+.vx-page-shell {
+  position: relative;
+  isolation: isolate;
+  background:
+    radial-gradient(1100px 520px at 50% -8%, var(--vx-glow), transparent 62%),
+    radial-gradient(760px 420px at 92% 18%, color-mix(in oklab, var(--vx-primary) 14%, transparent), transparent 70%),
+    radial-gradient(680px 400px at 4% 52%, color-mix(in oklab, var(--vx-accent) 11%, transparent), transparent 70%),
+    var(--vx-bg);
+}
+
+.vx-page-shell::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  opacity: 0.35;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+  background-size: 64px 64px;
+  mask-image: linear-gradient(to bottom, black, transparent 85%);
+}
+
+.vx-glass {
+  background: color-mix(in oklab, var(--vx-surface) 72%, transparent);
+  border: 1px solid color-mix(in oklab, var(--vx-primary) 22%, transparent);
+  backdrop-filter: blur(18px);
+}
+
+.vx-glow-ring {
+  box-shadow:
+    0 0 0 1px color-mix(in oklab, var(--vx-primary) 30%, transparent),
+    0 24px 90px -30px var(--vx-glow);
+}
+
+.vx-gradient-text {
+  background: linear-gradient(110deg, #ffffff 5%, var(--color-purple-300) 45%, var(--color-indigo-300) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.vx-shine {
+  position: relative;
+  overflow: hidden;
+}
+.vx-shine::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.16) 45%, transparent 60%);
+  transform: translateX(-120%);
+  transition: transform 0.65s ease;
+}
+.vx-shine:hover::after {
+  transform: translateX(120%);
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.animate-fadeIn {
+  animation: fadeIn 0.25s ease-out both;
+}
+
+@keyframes vxFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+.animate-vx-float {
+  animation: vxFloat 6s ease-in-out infinite;
+}
+
+.custom-scrollbar::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: rgba(15, 23, 42, 0.6);
+}
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: color-mix(in oklab, var(--vx-primary) 55%, #1e293b);
+  border-radius: 999px;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: var(--vx-primary);
+}
+
+:focus-visible {
+  outline: 2px solid color-mix(in oklab, var(--vx-primary) 80%, white);
+  outline-offset: 2px;
+}
+
+input,
+textarea,
+select,
+button {
+  font: inherit;
+}
+
+input[type="password"]::-ms-reveal,
+input[type="password"]::-ms-clear {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

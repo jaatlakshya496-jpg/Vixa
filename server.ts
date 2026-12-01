@@ -40,6 +40,11 @@ import {
   getEmailDeliveryCapabilities,
   syncEnquiryToSupabaseServer,
 } from './src/server/mailer.ts';
+import {
+  DEFAULT_SITE_CONTENT,
+  normalizeSiteContent,
+  type SiteContent,
+} from './src/content/defaultSiteContent.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -277,6 +282,51 @@ async function startServer() {
     } catch (err) {
       console.error('Failed to load public highlights:', err);
       res.json({ productsCount: 0, profilesCount: 0, recentUpdates: [] });
+    }
+  });
+
+  // Website content (brand, home hero, page copy, theme, footer) persisted server-side
+  const siteContentPath = path.resolve(process.cwd(), 'data', 'site-content.json');
+
+  async function readStoredSiteContent(): Promise<{ content: SiteContent; source: 'database' | 'defaults' }> {
+    const defaults = normalizeSiteContent(DEFAULT_SITE_CONTENT);
+    try {
+      if (fs.existsSync(siteContentPath)) {
+        const raw = JSON.parse(await fs.promises.readFile(siteContentPath, 'utf8')) as unknown;
+        const content = normalizeSiteContent(raw);
+        if (content.brand.name || content.home.titleTop) {
+          return { content, source: 'database' };
+        }
+      }
+    } catch (err) {
+      console.error('Failed to read stored website content:', err);
+    }
+    return { content: defaults, source: 'defaults' };
+  }
+
+  async function writeStoredSiteContent(content: SiteContent): Promise<void> {
+    await fs.promises.mkdir(path.dirname(siteContentPath), { recursive: true });
+    await fs.promises.writeFile(siteContentPath, JSON.stringify(content, null, 2));
+  }
+
+  app.get('/api/site-content', async (_req: Request, res: Response) => {
+    try {
+      const { content, source } = await readStoredSiteContent();
+      res.json({ content, source });
+    } catch (err) {
+      console.error('Failed to load website content:', err);
+      res.status(500).json({ error: 'Failed to load website content.' });
+    }
+  });
+
+  app.put('/api/site-content', requireAuth, async (req: AuthRequest, res: Response) => {
+    try {
+      const content = normalizeSiteContent(req.body);
+      await writeStoredSiteContent(content);
+      res.json({ content, source: 'database' });
+    } catch (err) {
+      console.error('Failed to save website content:', err);
+      res.status(500).json({ error: 'Failed to save website content.' });
     }
   });
 
