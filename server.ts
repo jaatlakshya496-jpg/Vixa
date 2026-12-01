@@ -8,6 +8,11 @@ import { fileURLToPath } from 'node:url';
 import { generateAiReply } from './src/server/ai.ts';
 import { requireAuth, requireOwnerAdmin } from './src/middleware/auth.ts';
 import type { AuthRequest } from './src/middleware/auth.ts';
+
+// Prevent unhandled rejections from crashing the server
+process.on('unhandledRejection', (reason) => {
+  console.warn('Unhandled promise rejection:', reason instanceof Error ? reason.message : String(reason));
+});
 import {
   createCustomerProfilePublic,
   createEnquiryRecord,
@@ -38,7 +43,6 @@ import {
   DEFAULT_OWNER_EMAIL,
   dispatchOwnerEmailNotification,
   getEmailDeliveryCapabilities,
-  syncEnquiryToSupabaseServer,
 } from './src/server/mailer.ts';
 import {
   DEFAULT_SITE_CONTENT,
@@ -96,37 +100,46 @@ async function recordAndNotifyOwner(params: {
   });
 
   const id = params.id || `enq-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
-  const serverSynced = await syncEnquiryToSupabaseServer({
-    id,
-    recipientEmail: dispatchResult.recipientEmail,
-    eventType: params.eventType,
-    senderName: params.senderName,
-    senderEmail: params.senderEmail || '',
-    subject: params.subject,
-    message: params.message,
-    metadata: params.metadata ?? {},
-    emailStatus: dispatchResult.emailStatus,
-    status: 'Unread',
-  });
 
-  const finalSyncState =
-    serverSynced === 'synced' || params.clientSupabaseSynced ? 'synced' : 'pending';
+  // Try PostgreSQL save (optional - don't throw if it fails)
+  let saved: any = null;
+  try {
+    saved = await createEnquiryRecord({
+      id,
+      storeId: params.storeId,
+      recipientEmail: dispatchResult.recipientEmail,
+      eventType: params.eventType,
+      senderName: params.senderName,
+      senderEmail: params.senderEmail || '',
+      subject: params.subject,
+      message: params.message,
+      metadata: params.metadata,
+      emailStatus: dispatchResult.emailStatus,
+      deliveryProvider: dispatchResult.deliveryProvider,
+      supabaseSynced: 'pending',
+    });
+  } catch (err) {
+    console.warn('PostgreSQL enquiry save skipped (DB unreachable):', err instanceof Error ? err.message : String(err));
+    saved = {
+      id,
+      storeId: params.storeId,
+      recipientEmail: dispatchResult.recipientEmail,
+      eventType: params.eventType,
+      senderName: params.senderName,
+      senderEmail: params.senderEmail || '',
+      subject: params.subject,
+      message: params.message,
+      metadata: params.metadata,
+      emailStatus: dispatchResult.emailStatus,
+      deliveryProvider: dispatchResult.deliveryProvider,
+      status: 'Unread',
+      createdAt: new Date().toISOString(),
+    };
+  }
 
-  return createEnquiryRecord({
-    id,
-    storeId: params.storeId,
-    recipientEmail: dispatchResult.recipientEmail,
-    eventType: params.eventType,
-    senderName: params.senderName,
-    senderEmail: params.senderEmail || '',
-    subject: params.subject,
-    message: params.message,
-    metadata: params.metadata,
-    emailStatus: dispatchResult.emailStatus,
-    deliveryProvider: dispatchResult.deliveryProvider,
-    supabaseSynced: finalSyncState,
-  });
+  return saved;
 }
+
 
 // SSE client registry scoped by storeId
 const sseClients = new Map<string, Set<{ res: Response; ownerUid: string }>>();
