@@ -21,7 +21,7 @@ interface AuthContextType {
   token: string | null;
   loading: boolean;
   authError: string | null;
-  signInWithGoogle: () => Promise<boolean>;
+  signInWithGoogle: () => Promise<AuthActionResult>;
   signInWithEmail: (email: string, password: string) => Promise<AuthActionResult>;
   signUpWithEmail: (
     email: string,
@@ -56,7 +56,11 @@ function getAuthErrorMessage(err: unknown): string {
     case 'auth/weak-password':
       return 'Password is too weak. Use at least 6 characters.';
     case 'auth/operation-not-allowed':
-      return 'Email/password sign-in is not enabled for this project yet. Enable Email/Password in Firebase Authentication → Sign-in method, then try again.';
+      return 'This sign-in method is disabled in Firebase. Enable Google under Authentication → Sign-in method, then try again.';
+    case 'auth/unauthorized-domain': {
+      const hostname = typeof window !== 'undefined' ? window.location.hostname : 'this website';
+      return `Google sign-in is not enabled for ${hostname}. In Firebase Console, open Authentication → Settings → Authorized domains and add ${hostname}.`;
+    }
     case 'auth/too-many-requests':
       return 'Too many attempts. Please wait a minute and try again.';
     case 'auth/network-request-failed':
@@ -108,11 +112,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const idToken = await cred.user.getIdToken();
       setUser(cred.user);
       setToken(idToken);
-      return true;
+      return { ok: true, error: null };
     } catch (err) {
       const message = getAuthErrorMessage(err);
       setAuthError(message);
-      return false;
+      return { ok: false, error: message };
     }
   }, []);
 

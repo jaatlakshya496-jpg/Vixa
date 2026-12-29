@@ -151,10 +151,15 @@ export default function Login() {
     if (submitting) return;
     setSubmitting(true);
     setStatus(null);
-    const ok = await signInWithGoogle();
+    const result = await signInWithGoogle();
     setSubmitting(false);
-    if (ok) navigate('/dashboard', { replace: true });
-    else setStatus({ type: 'error', text: 'Google sign-in could not be completed.' });
+    if (result.ok) navigate('/dashboard', { replace: true });
+    else {
+      setStatus({
+        type: 'error',
+        text: result.error || 'Google sign-in could not be completed.',
+      });
+    }
   };
 
   const handleForgotPassword = async () => {
